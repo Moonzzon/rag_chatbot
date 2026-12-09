@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>오버워치 2 전장·딜러 코칭 RAG 챗봇</title>
+  <style>
+    :root {
+      --bg: #0f141c;
+      --panel: #171f2b;
+      --panel-2: #1f2938;
+      --text: #eef2f7;
+      --muted: #9aa7b8;
+      --accent: #f99e1a;
+      --accent-hover: #ffb13b;
+      --border: #2c394d;
+      --user-bg: #253854;
+      --bot-bg: #1c2533;
+      --error: #ff6b6b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Segoe UI", "Malgun Gothic", Apple SD Gothic Neo, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 860px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+      height: calc(100vh - 48px);
+      min-height: 580px;
+    }
+
+    header {
+      padding: 18px 22px;
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .badge {
+      background: rgba(249, 158, 26, 0.16);
+      color: var(--accent);
+      border: 1px solid rgba(249, 158, 26, 0.45);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    h1 {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .desc {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .samples {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 12px 22px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(15, 20, 28, 0.45);
+    }
+
+    .sample-btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .sample-btn:hover {
+      border-color: var(--accent);
+      background: #273447;
+    }
+
+    .chat-log {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .msg {
+      max-width: 85%;
+      padding: 13px 16px;
+      border-radius: 14px;
+      line-height: 1.58;
+      font-size: 14px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      background: var(--user-bg);
+      border: 1px solid #3a547a;
+    }
+
+    .msg.bot {
+      align-self: flex-start;
+      background: var(--bot-bg);
+      border: 1px solid var(--border);
+    }
+
+    .msg.error {
+      align-self: flex-start;
+      background: rgba(255, 107, 107, 0.12);
+      border: 1px solid rgba(255, 107, 107, 0.45);
+      color: #ffd1d1;
+    }
+
+    .msg-meta {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+
+    .status {
+      padding: 0 22px 10px;
+      font-size: 12px;
+      color: var(--accent);
+      min-height: 20px;
+    }
+
+    form {
+      display: flex;
+      gap: 10px;
+      padding: 14px 22px 18px;
+      background: var(--panel-2);
+      border-top: 1px solid var(--border);
+    }
+
+    input[type="text"] {
+      flex: 1;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--accent);
+    }
+
+    button[type="submit"] {
+      background: var(--accent);
+      color: #14181f;
+      border: none;
+      border-radius: 10px;
+      padding: 0 20px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    button[type="submit"]:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    button[type="submit"]:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="title-row">
+        <span class="badge">OVERWATCH 2 RAG</span>
+        <h1>오버워치 2 전장·딜러 코칭 챗봇</h1>
+      </div>
+      <p class="desc">전장 운영 포인트와 메인딜러·서브딜러 추천 영웅 및 운영 가이드를 질문해 보세요.</p>
+    </header>
+
+    <div class="samples">
+      <button type="button" class="sample-btn" data-q="할리우드 추천 딜러 영웅과 운영법 알려줘">할리우드 추천 딜러</button>
+      <button type="button" class="sample-btn" data-q="지브롤터 맵에서 어떤 딜러 조합이 좋을까?">지브롤터 조합</button>
+      <button type="button" class="sample-btn" data-q="왕의 길 전장 운영 포인트와 추천 영웅 알려줘">왕의 길 가이드</button>
+    </div>
+
+    <div id="chatLog" class="chat-log">
+      <div class="msg bot">
+        <div class="msg-meta">코칭 챗봇</div>
+        안녕하세요! 플레이할 전장 이름을 입력하시면 전장 특징과 메인딜러·서브딜러 추천 영웅, 운영 가이드를 안내해 드립니다.
+      </div>
+    </div>
+
+    <div id="status" class="status"></div>
+
+    <form id="askForm">
+      <input
+        id="questionInput"
+        type="text"
+        placeholder="예: 할리우드 추천 영웅이랑 운영법 알려줘"
+        autocomplete="off"
+        required
+      />
+      <button id="submitBtn" type="submit">전송</button>
+    </form>
+  </div>
+
+  <script>
+    const chatLog = document.getElementById("chatLog");
+    const askForm = document.getElementById("askForm");
+    const questionInput = document.getElementById("questionInput");
+    const submitBtn = document.getElementById("submitBtn");
+    const statusEl = document.getElementById("status");
+
+    function appendMessage(role, text, isError = false) {
+      const box = document.createElement("div");
+      box.className = `msg ${isError ? "error" : role}`;
+
+      const meta = document.createElement("div");
+      meta.className = "msg-meta";
+      meta.textContent = role === "user" ? "나" : "코칭 챗봇";
+
+      const body = document.createElement("div");
+      body.textContent = text;
+
+      box.appendChild(meta);
+      box.appendChild(body);
+      chatLog.appendChild(box);
+      chatLog.scrollTop = chatLog.scrollHeight;
+    }
+
+    async function sendQuestion(question) {
+      const trimmed = question.trim();
+      if (!trimmed) return;
+
+      appendMessage("user", trimmed);
+      questionInput.value = "";
+      questionInput.focus();
+      submitBtn.disabled = true;
+      statusEl.textContent = "다중 관점 유사도 검색 및 답변 생성 중...";
+
+      try {
+        const res = await fetch("/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question: trimmed }),
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.detail || `요청 실패 (${res.status})`);
+        }
+        appendMessage("bot", data.answer || "응답 내용이 비어 있습니다.");
+      } catch (err) {
+        appendMessage("bot", `오류가 발생했습니다: ${err.message}`, true);
+      } finally {
+        submitBtn.disabled = false;
+        statusEl.textContent = "";
+      }
+    }
+
+    askForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      sendQuestion(questionInput.value);
+    });
+
+    document.querySelectorAll(".sample-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        sendQuestion(btn.dataset.q);
+      });
+    });
+  </script>
+</body>
+</html>
